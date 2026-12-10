@@ -1,0 +1,14 @@
+Letra: Print Clearly
+Autor: Blue Vinyl Fonts (Jess Latham) - bvfonts.com
+Licencia: Blue Vinyl License v1.00 (c) 2008
+Texto completo de la licencia: https://www.fontsquirrel.com/license/Print-Clearly
+
+Resumen (no reemplaza el texto original):
+- Uso gratuito, privado y comercial.
+- No se puede vender ni redistribuir la letra como producto ni incluirla en compilaciones en CD-ROM.
+- Font Squirrel indica que la licencia permite incrustarla en páginas web (@font-face).
+- Se entrega sin garantías.
+
+En esta app la letra va incrustada en index.html solo para mostrar el texto. No se ofrece como archivo descargable.
+Cambios hechos para esta app: se agregaron los signos → ▶ ✓ ✕ ● ■ ≈ · ⌫ y se corrigió
+la posición de « » [ ] \ ^ € ‡, que venían desplazados en el archivo original.
