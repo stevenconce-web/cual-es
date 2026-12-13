@@ -412,7 +412,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 $('#aJuegos').onclick=()=>irAJuegos();
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.2.1';
+const VERSION_APP='1.2.2';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -617,7 +617,7 @@ function vPreparar(el){
       <div style="display:flex;flex-direction:column;gap:6px">${DB.ninos.map(x=>`<button class="btn" data-repetir="${esc(x.id)}" ${validarPiezas(x)?'disabled':''} style="text-align:left">▶ ${esc(x.id)} · ${esc(textoNiveles(x))}</button>`).join('')}</div>
     </div>
     <div class="card col">
-      ${n.id===ID_INICIO?'<div class="note" style="margin-bottom:12px">Esta es la <b>sesión de presentación</b>: es la que se juega apenas se abre la app. Tiene siempre los mismos 4 juegos de tocar (1, 2, 3 y 6) y el premio de burbujas; si la cambia aquí, vuelve a quedar igual la próxima vez que se abra la app. Para cada niño, cree su propia ficha.</div>':''}
+      ${n.id===ID_INICIO?'<div class="note" style="margin-bottom:12px">Esta es la <b>sesión de presentación</b>: es la que se juega apenas se abre la app. Tiene siempre los mismos 4 juegos de tocar (1, 2, 3 y 6), sin sonido, y el premio de burbujas; si la cambia aquí, vuelve a quedar igual la próxima vez que se abra la app. Para cada niño, cree su propia ficha.</div>':''}
       <h2>Sesión de ${esc(n.id)} <span class="muted" style="font-weight:400">· comunicación: ${esc(n.comunicacion)}${n.sensible?' · sensible a: '+esc(n.sensible):''}</span></h2>
       ${n.propuesta?`<div class="ok" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span>${esc(n.propuesta)}</span>${n.propuestaNiveles&&n.propuestaNiveles.length?`<button class="btn" id="aceptar">${n.propuestaNiveles.length>1?'Avanzar esos niveles':'Pasar a la siguiente fase'}</button>`:''}<button class="btn" id="ignorar">${n.propuestaNiveles&&n.propuestaNiveles.length?'Seguir como está':'Entendido'}</button></div>`:''}
       <div class="field"><span class="flabel">Niveles de la sesión <span class="muted" style="font-weight:400">· puede marcar varios: se presentan en orden, uno después de otro</span></span><div class="seg" id="s-nivel">${[1,2,3,4,5,6].map(i=>`<button aria-pressed="${NV.includes(i)}" data-v="${i}" title="${NIVELES[i].nombre}">${i} · ${NIVELES[i].nombre}</button>`).join('')}</div></div>
@@ -965,7 +965,7 @@ function iniciarSesionBase(n){
 function barra(accion, consignaTxt, casillas){
   const premF = foto('premio_'+S.n.id);
   return `<div class="bar">
-    <button class="spk" id="spk" aria-label="Repetir la consigna: ${esc(consignaTxt)}">${icon('spk',40,'#2F3437',2)}</button>
+    <button class="spk" id="spk" aria-label="Repetir la consigna: ${esc(consignaTxt)}" style="${(!DB.voz||S.n.voz===false)?'visibility:hidden':''}">${icon('spk',40,'#2F3437',2)}</button>
     <div class="act">${icon(accionIcon(accion),56)}<span>${esc(accion)}</span></div>
     <div class="turns" aria-label="Turno ${Math.min(S.hechos+1,S.total)} de ${S.total}, después el premio">
       ${casillas}
@@ -1238,6 +1238,7 @@ function pintarTurno(){
   bindHot();
   const clv=claveDe(t);
   const oblig = t.nivel===4;
+  if(oblig) $('#spk').style.visibility='';
   $('#spk').onclick=()=>decir(cons,clv,oblig);
   const ear=$('#ear'); if(ear) ear.onclick=()=>decir(cons,clv,oblig);
   $$('[data-op]').forEach(b=>b.addEventListener('click',()=>responder(b.dataset.op,b)));
@@ -1401,13 +1402,13 @@ function pantallaFisica(){
    INICIO
    ========================================================= */
 /* Sesión de presentación: es lo que se juega apenas se abre la app.
-   Siempre los mismos 4 juegos, en este orden, solo tocando (nada de escuchar):
+   Siempre los mismos 4 juegos, en este orden, solo tocando y sin ningún sonido (se entiende con las flechas y la mano de ejemplo):
    1 moneda o billete → 2 igual a igual → 3 ¿cuál es igual? → 6 encuentra en la mesa (con la foto). Premio: burbujas. */
 const ID_INICIO='INICIO';
 const ESTABLECIDA={niveles:[1,2,3,6], fases:{1:'1',2:'2a',3:'3a',6:'6a'}};
 function aplicarEstablecida(n){
   Object.assign(n,{niveles:[...ESTABLECIDA.niveles], fases:{...ESTABLECIDA.fases}, respuesta:'tocar', pide:'muestra', intentos:5, premio:'', ahora:'',
-    tam:'normales', pista:'error', demora:0, flechas:'siempre', demo:true, formato:'tablet', piezas:['b1','b5','b10','m100','c25','c10'], variantes:{}, establecida:true, conocido:true, comunicacion:'señala'});
+    tam:'normales', pista:'error', demora:0, flechas:'siempre', demo:true, voz:false, sonidoBien:false, formato:'tablet', piezas:['b1','b5','b10','m100','c25','c10'], variantes:{}, establecida:true, conocido:true, comunicacion:'señala'});
   try{ setFoto('premio_'+n.id,null); }catch(e){}
   nivelesDe(n);
 }
