@@ -412,7 +412,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 $('#aJuegos').onclick=()=>irAJuegos();
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.2';
+const VERSION_APP='1.2.1';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -617,6 +617,7 @@ function vPreparar(el){
       <div style="display:flex;flex-direction:column;gap:6px">${DB.ninos.map(x=>`<button class="btn" data-repetir="${esc(x.id)}" ${validarPiezas(x)?'disabled':''} style="text-align:left">▶ ${esc(x.id)} · ${esc(textoNiveles(x))}</button>`).join('')}</div>
     </div>
     <div class="card col">
+      ${n.id===ID_INICIO?'<div class="note" style="margin-bottom:12px">Esta es la <b>sesión de presentación</b>: es la que se juega apenas se abre la app. Tiene siempre los mismos 4 juegos de tocar (1, 2, 3 y 6) y el premio de burbujas; si la cambia aquí, vuelve a quedar igual la próxima vez que se abra la app. Para cada niño, cree su propia ficha.</div>':''}
       <h2>Sesión de ${esc(n.id)} <span class="muted" style="font-weight:400">· comunicación: ${esc(n.comunicacion)}${n.sensible?' · sensible a: '+esc(n.sensible):''}</span></h2>
       ${n.propuesta?`<div class="ok" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span>${esc(n.propuesta)}</span>${n.propuestaNiveles&&n.propuestaNiveles.length?`<button class="btn" id="aceptar">${n.propuestaNiveles.length>1?'Avanzar esos niveles':'Pasar a la siguiente fase'}</button>`:''}<button class="btn" id="ignorar">${n.propuestaNiveles&&n.propuestaNiveles.length?'Seguir como está':'Entendido'}</button></div>`:''}
       <div class="field"><span class="flabel">Niveles de la sesión <span class="muted" style="font-weight:400">· puede marcar varios: se presentan en orden, uno después de otro</span></span><div class="seg" id="s-nivel">${[1,2,3,4,5,6].map(i=>`<button aria-pressed="${NV.includes(i)}" data-v="${i}" title="${NIVELES[i].nombre}">${i} · ${NIVELES[i].nombre}</button>`).join('')}</div></div>
@@ -950,8 +951,8 @@ let S=null; // estado de la sesión
 function escalar(){ const st=$('#stage'); const s=Math.min(window.innerWidth/1280, window.innerHeight/800); st.style.transform=`scale(${s})`; st.style.left=((window.innerWidth-1280*s)/2)+'px'; st.style.top=((window.innerHeight-800*s)/2)+'px'; }
 window.addEventListener('resize',()=>{ if(!$('#nino').classList.contains('hidden')) escalar(); });
 
-function iniciarSesion(n){
-  DB.activo=n.id; DB.sel=n.id; save();
+function iniciarSesion(n){ DB.activo=n.id; DB.sel=n.id; save(); iniciarSesionBase(n); }
+function iniciarSesionBase(n){
   const bloques=nivelesDe(n).slice();
   S={ n, inst:instancias(n), ses:'S'+Date.now().toString(36), turno:0, bloques, porBloque:n.intentos, total:n.intentos*bloques.length, cola:[], hechos:0, errSeguidos:0, avisos:[], formato:n.formato, prev:{} };
   try{ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
@@ -1399,24 +1400,28 @@ function pantallaFisica(){
 /* =========================================================
    INICIO
    ========================================================= */
+/* Sesión de presentación: es lo que se juega apenas se abre la app.
+   Siempre los mismos 4 juegos, en este orden, solo tocando (nada de escuchar):
+   1 moneda o billete → 2 igual a igual → 3 ¿cuál es igual? → 6 encuentra en la mesa (con la foto). Premio: burbujas. */
+const ID_INICIO='INICIO';
 const ESTABLECIDA={niveles:[1,2,3,6], fases:{1:'1',2:'2a',3:'3a',6:'6a'}};
 function aplicarEstablecida(n){
-  // 4 juegos en los que el niño solo toca (nada de escuchar): 1 moneda o billete, 2 igual a igual, 3 ¿cuál es igual?, 6 encuentra en la mesa (con la foto)
-  n.niveles=[...ESTABLECIDA.niveles]; n.fases={...ESTABLECIDA.fases}; n.respuesta='tocar'; n.pide='muestra'; n.intentos=5; n.premio=''; n.ahora=''; n.establecida=true; nivelesDe(n);
+  Object.assign(n,{niveles:[...ESTABLECIDA.niveles], fases:{...ESTABLECIDA.fases}, respuesta:'tocar', pide:'muestra', intentos:5, premio:'', ahora:'',
+    tam:'normales', pista:'error', demora:0, flechas:'siempre', demo:true, formato:'tablet', piezas:['b1','b5','b10','m100','c25','c10'], variantes:{}, establecida:true, conocido:true, comunicacion:'señala'});
+  try{ setFoto('premio_'+n.id,null); }catch(e){}
+  nivelesDe(n);
 }
-function fichaEstablecida(){
-  // Primera vez: una ficha ya configurada para que la app empiece a jugar de inmediato
-  const n=nuevoNino(); aplicarEstablecida(n);
-  DB.activo=n.id; save(); return n;
+function fichaInicio(){
+  let n=nino(ID_INICIO);
+  if(!n){ n=nuevoNino(); n.id=ID_INICIO; }
+  aplicarEstablecida(n); save(); return n;   // se restablece cada vez que se abre la app
 }
 function inicio(){
-  // Versión establecida: al abrir, los juegos empiezan de una. El docente entra con el candado (3 s) y su PIN.
-  // fichas de inicio creadas por la versión 1.1 (niveles 1-2-3, nunca editadas): pasan a los 4 juegos de tocar
-  DB.ninos.forEach(x=>{ if(!x.conocido && !x.establecida && !x.premio && JSON.stringify(x.niveles)==='[1,2,3]' && x.fases && x.fases[2]==='2a' && x.fases[3]==='3a' && !DB.registros.some(r=>r.nino===x.id && r.nivel>3)){ aplicarEstablecida(x); save(); } });
-  let n = (DB.activo && nino(DB.activo)) || selNino();
-  if(!n) n=fichaEstablecida();
-  if(validarPiezas(n)){ abrirDocente('preparar'); return; }
-  iniciarSesion(n);
+  // Versión establecida: al abrir, siempre empieza la sesión de presentación. El docente entra con el candado (3 s) y su PIN.
+  const n=fichaInicio();
+  DB.sel = DB.ninos.find(x=>x.id!==ID_INICIO) ? (DB.sel&&DB.sel!==ID_INICIO&&nino(DB.sel)?DB.sel:DB.ninos.find(x=>x.id!==ID_INICIO).id) : ID_INICIO;
+  save();
+  S=null; iniciarSesionBase(n);
 }
 function guiaDocente(){
   if(DB.guiaVista) return; DB.guiaVista=true; save();
