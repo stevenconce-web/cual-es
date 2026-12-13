@@ -42,6 +42,12 @@ Esta carpeta es la **versión instalable**: se publica en GitHub Pages, se insta
 
 En iPad o iPhone se instala desde Safari: botón **Compartir › Agregar a pantalla de inicio**.
 
+## Cómo se usa cada día
+
+- **Al abrir, la app empieza directo en los juegos** con la última ficha usada. La primera vez trae una ficha ya configurada (niveles 1, 2 y 3) para poder jugar de inmediato.
+- **Para configurar:** mantenga presionado el **candado** de la esquina inferior izquierda durante 3 segundos y escriba el PIN del docente. El PIN inicial es **1234**; cámbielo en Ajustes.
+- En el panel del docente hay tres pasos: **Conocer al niño** (ficha con preguntas), **Preparar la sesión** y **Jugar**.
+
 ## Publicar una versión nueva
 
 1. En el repositorio, pulse **Add file › Upload files** y suba los archivos nuevos (`index.html` y `sw.js`, como mínimo). GitHub reemplaza los que tienen el mismo nombre.
