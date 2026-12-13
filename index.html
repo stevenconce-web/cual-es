@@ -353,9 +353,10 @@ let audioActual=null;
 function audioDe(clave){ try{ return localStorage.getItem(KEYAUD+clave); }catch(e){ return null; } }
 function setAudio(clave,url){ try{ if(url) localStorage.setItem(KEYAUD+clave,url); else localStorage.removeItem(KEYAUD+clave); return true; }catch(e){ alertBox('La grabación no cupo en la memoria de la tableta. Grábela más corta.'); return false; } }
 function reproducir(clave){ const a=clave&&audioDe(clave); if(!a) return false; try{ speechSynthesis.cancel(); }catch(e){} try{ if(audioActual) audioActual.pause(); audioActual=new Audio(a); audioActual.play().catch(()=>{}); }catch(e){ return false; } return true; }
-function decir(txt, clave){
-  if(!DB.voz || !txt) return;
-  if(S && S.n && S.n.voz===false) return;
+function decir(txt, clave, siempre){
+  // siempre=true: la consigna suena aunque la voz esté apagada (en «Escucho y toco» escucharla es la tarea)
+  if(!txt) return;
+  if(!siempre && (!DB.voz || (S && S.n && S.n.voz===false))) return;
   if(reproducir(clave)) return;
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.lang = vozES?vozES.lang:'es-ES'; if(vozES) u.voice=vozES; u.rate=0.85; speechSynthesis.speak(u); }catch(e){}
 }
@@ -406,7 +407,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 $('#aJuegos').onclick=()=>irAJuegos();
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.1';
+const VERSION_APP='1.1.1';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -628,7 +629,7 @@ function vPreparar(el){
       <details class="mas" id="masop" ${masAbierto?'open':''}><summary>Más opciones: turnos, voz, ayuda, tamaño, formato y variantes</summary>
       <div class="row">
         <div class="field"><span class="flabel">${NV.length>1?`Turnos por nivel <span class="muted" style="font-weight:400">· total ${n.intentos*NV.length}</span>`:'Turnos'}</span><div class="seg" id="s-int">${[5,8,10].map(i=>`<button aria-pressed="${n.intentos===i}" data-v="${i}">${i}</button>`).join('')}</div></div>
-        <div class="field"><span class="flabel">Voz de la app</span><div class="seg" id="s-voz"><button aria-pressed="${n.voz!==false}" data-v="1">Encendida</button><button aria-pressed="${n.voz===false}" data-v="0">Apagada</button></div></div>
+        <div class="field"><span class="flabel">Voz de la app</span><div class="seg" id="s-voz"><button aria-pressed="${n.voz!==false}" data-v="1">Encendida</button><button aria-pressed="${n.voz===false}" data-v="0">Apagada</button></div><span class="muted" style="font-size:13px">En «Escucho y toco» la consigna suena siempre, porque escucharla es la tarea.</span></div>
         <div class="field"><span class="flabel">Ayuda visual (borde azul en la correcta)</span><div class="seg" id="s-pista"><button aria-pressed="${n.pista==='error'}" data-v="error">Solo después de un error</button><button aria-pressed="${n.pista==='espera'}" data-v="espera">Después de una espera</button><button aria-pressed="${n.pista==='nunca'}" data-v="nunca">Nunca</button></div></div>
       </div>
       <div class="row ${n.pista==='espera'?'':'hidden'}">
@@ -824,7 +825,7 @@ function vAjustes(el){
    ${filaVoz('bien','Después de un acierto (si está activado para el niño)',C.bien,true)}
    ${filaVoz('pausa','Pausa',C.pausa,true)}
    ${filaVoz('fin','Fin (si la graba, se oye solo la grabación)',C.fin,true)}
-   <div class="field"><span class="flabel">Voz para todos</span><div class="seg" id="s-vozg"><button aria-pressed="${DB.voz}" data-v="1">Activada</button><button aria-pressed="${!DB.voz}" data-v="0">Apagada</button></div></div>
+   <div class="field"><span class="flabel">Voz para todos</span><div class="seg" id="s-vozg"><button aria-pressed="${DB.voz}" data-v="1">Activada</button><button aria-pressed="${!DB.voz}" data-v="0">Apagada</button></div><span class="muted" style="font-size:13px">Aunque esté apagada, en «Escucho y toco» la consigna sigue sonando.</span></div>
    <span class="muted">${vozES?'Voz de la tableta: '+esc(vozES.name):'Esta tableta no tiene voz en español: grabe las consignas o dígalas usted.'}</span>
   </div>
   <div class="col">
@@ -1232,12 +1233,13 @@ function pintarTurno(){
   if(conFl) dibujarFlechas(t);
   bindHot();
   const clv=claveDe(t);
-  $('#spk').onclick=()=>decir(cons,clv);
-  const ear=$('#ear'); if(ear) ear.onclick=()=>decir(cons,clv);
+  const oblig = t.nivel===4;
+  $('#spk').onclick=()=>decir(cons,clv,oblig);
+  const ear=$('#ear'); if(ear) ear.onclick=()=>decir(cons,clv,oblig);
   $$('[data-op]').forEach(b=>b.addEventListener('click',()=>responder(b.dataset.op,b)));
   const dok=$('#dok'); if(dok) dok.onclick=()=>responder(t.correcta, $(`[data-op="${CSS.escape(t.correcta)}"]`));
   const dr=$('[data-drag]'); if(dr && S.n.respuesta!=='tocar') habilitarArrastre(dr);
-  timers.push(setTimeout(()=>decir(cons,clv),250));
+  timers.push(setTimeout(()=>decir(cons,clv,oblig),250));
   if(t.demo){ correrEjemplo(t); return; }
   if((S.n.pista||'error')==='espera'){ if(t.demora===0) mostrarPista(); else timers.push(setTimeout(mostrarPista, t.demora*1000 + 600)); }
 }
