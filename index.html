@@ -412,7 +412,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 $('#aJuegos').onclick=()=>irAJuegos();
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.2.2';
+const VERSION_APP='1.2.3';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -1402,12 +1402,12 @@ function pantallaFisica(){
    INICIO
    ========================================================= */
 /* Sesión de presentación: es lo que se juega apenas se abre la app.
-   Siempre los mismos 4 juegos, en este orden, solo tocando y sin ningún sonido (se entiende con las flechas y la mano de ejemplo):
+   Siempre los mismos 4 juegos, en este orden, sin escuchar y sin ningún sonido (en 1 y 2 se puede arrastrar o tocar) (se entiende con las flechas y la mano de ejemplo):
    1 moneda o billete → 2 igual a igual → 3 ¿cuál es igual? → 6 encuentra en la mesa (con la foto). Premio: burbujas. */
 const ID_INICIO='INICIO';
 const ESTABLECIDA={niveles:[1,2,3,6], fases:{1:'1',2:'2a',3:'3a',6:'6a'}};
 function aplicarEstablecida(n){
-  Object.assign(n,{niveles:[...ESTABLECIDA.niveles], fases:{...ESTABLECIDA.fases}, respuesta:'tocar', pide:'muestra', intentos:5, premio:'', ahora:'',
+  Object.assign(n,{niveles:[...ESTABLECIDA.niveles], fases:{...ESTABLECIDA.fases}, respuesta:'ambos', pide:'muestra', intentos:5, premio:'', ahora:'',
     tam:'normales', pista:'error', demora:0, flechas:'siempre', demo:true, voz:false, sonidoBien:false, formato:'tablet', piezas:['b1','b5','b10','m100','c25','c10'], variantes:{}, establecida:true, conocido:true, comunicacion:'señala'});
   try{ setFoto('premio_'+n.id,null); }catch(e){}
   nivelesDe(n);
