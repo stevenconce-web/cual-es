@@ -144,6 +144,10 @@ th{font-size:12px;color:var(--ink3);font-weight:600}
 .fl{fill:none;stroke:#B4BBC0;stroke-width:5;stroke-linecap:round;stroke-dasharray:2 14}
 .fl.anda{animation:fluir 1.6s linear infinite}
 @keyframes fluir{to{stroke-dashoffset:-32}}
+.burbuja{position:absolute;bottom:-160px;border-radius:50%;border:2px solid rgba(255,255,255,.9);box-shadow:inset -6px -8px 14px rgba(0,0,0,.05);padding:0;animation-name:subir,mecer;animation-timing-function:linear,ease-in-out;animation-iteration-count:1,infinite;animation-direction:normal,alternate;cursor:pointer}
+@keyframes subir{from{bottom:-160px}to{bottom:600px}}
+@keyframes mecer{from{margin-left:-14px}to{margin-left:14px}}
+.burbuja.pop{transition:transform .25s ease-out,opacity .25s ease-out;transform:scale(1.35);opacity:0}
 .hot{position:absolute;width:96px;height:96px;border:0;background:transparent;z-index:40}
 .hot.exit{left:0;bottom:0}
 .hot.pause{right:0;bottom:0;display:flex;align-items:center;justify-content:center;opacity:.28}
@@ -269,7 +273,7 @@ const NIVELES = {
 };
 const CONSIGNAS_DEF = {
   c1:'Pon en su caja', c2:'Pon con el igual', c3:'Toca el igual', c4:'Toca {nombre}', c5:'¿Cuál es?', c6:'Busca el igual',
-  anticipa:'Primero trabajo, después premio, al final terminamos', bien:'¡Bien!', fin:'Terminamos', pausa:'Descansa'
+  anticipa:'Primero trabajo, después premio', bien:'¡Bien!', fin:'Terminamos', pausa:'Descansa'
 };
 const DEMORAS = [0,3,5];
 
@@ -286,6 +290,7 @@ function load(){
 }
 let DB = load();
 DB.consignas = Object.assign({...CONSIGNAS_DEF}, DB.consignas||{});
+if(DB.consignas.anticipa==='Primero trabajo, después premio, al final terminamos') DB.consignas.anticipa=CONSIGNAS_DEF.anticipa;
 function variantesBase(){ const v={}; ORDEN_PIEZAS.forEach(d=>v[d]=[{id:'p',nombre:d==='m100'?'dorada':'principal'}]); v.m100.push({id:'pl',nombre:'plateada',tono:'plata'}); return v; }
 if(!DB.variantes) DB.variantes=variantesBase();
 ORDEN_PIEZAS.forEach(d=>{ if(!DB.variantes[d]||!DB.variantes[d].length) DB.variantes[d]=variantesBase()[d]; });
@@ -407,7 +412,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 $('#aJuegos').onclick=()=>irAJuegos();
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.1.1';
+const VERSION_APP='1.2';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -464,7 +469,7 @@ function bindPick(root,cb){ $$('[data-pick]',root).forEach(b=>b.onclick=()=>{ DB
 
 function nuevoNino(){
   let i=1; while(nino('N'+i)) i++;
-  const n={id:'N'+i, comunicacion:'señala', sensible:'', intereses:'', premio:'', ahora:'recreo', nivel:1, fase:'1', piezas:['b1','b5','b10','m100','c25','c10'], variantes:{}, intentos:5, demora:0, autoDemora:true, formato:'tablet', criterio:8, sonidoBien:false, voz:true, pista:'error', propuesta:null, rachaAyuda:0, flechas:'siempre', demo:true, niveles:[1], fases:{1:'1'}, sensorial:[], dificultades:[], conocido:false};
+  const n={id:'N'+i, comunicacion:'señala', sensible:'', intereses:'', premio:'', ahora:'', nivel:1, fase:'1', piezas:['b1','b5','b10','m100','c25','c10'], variantes:{}, intentos:5, demora:0, autoDemora:true, formato:'tablet', criterio:8, sonidoBien:false, voz:true, pista:'error', propuesta:null, rachaAyuda:0, flechas:'siempre', demo:true, niveles:[1], fases:{1:'1'}, sensorial:[], dificultades:[], conocido:false};
   DB.ninos.push(n); DB.sel=n.id; save(); return n;
 }
 
@@ -486,7 +491,7 @@ function asistente(existente){
   const n0 = existente || null;
   const st = { id: n0? n0.id : (()=>{ let i=1; while(nino('N'+i)) i++; return 'N'+i; })(),
     comunicacion: n0? n0.comunicacion : '', sensorial: n0? [...(n0.sensorial||[])] : [], sensible: n0? n0.sensible||'' : '',
-    intereses: n0? n0.intereses||'' : '', premio: n0? n0.premio||'' : '', ahora: n0? n0.ahora||'recreo' : 'recreo', fotoPrem:null,
+    intereses: n0? n0.intereses||'' : '', premio: n0? n0.premio||'' : '', ahora: n0? n0.ahora||'' : '', fotoPrem:null,
     puede: n0&&n0.puede? +n0.puede : 0, dificultades: n0? [...(n0.dificultades||[])] : [] };
   let paso=0; const TOT=6; const m=$('#modal');
   const chips=(lista,arr)=>`<div class="chips">${lista.map(([k,t])=>`<button data-c="${k}" aria-pressed="${arr.includes(k)}">${t}</button>`).join('')}</div>`;
@@ -497,9 +502,9 @@ function asistente(existente){
     ()=>`<h2 id="mtitle" style="margin:0;font-size:20px">¿Qué le molesta o le cuesta?</h2><p class="muted" style="margin:0">Marque todo lo que corresponda. Si nada, siga.</p>${chips(SENSORIAL,st.sensorial)}<div class="field"><label for="w-sens">Otra cosa</label><input type="text" id="w-sens" value="${esc(st.sensible)}"></div>`,
     ()=>`<h2 id="mtitle" style="margin:0;font-size:20px">¿Qué le gusta?</h2>
       <div class="field"><label for="w-int">Sus intereses</label><input type="text" id="w-int" placeholder="Ej.: trenes, dinosaurios, música" value="${esc(st.intereses)}"></div>
-      <div class="field"><label for="w-prem">Premio al terminar</label><input type="text" id="w-prem" placeholder="Ej.: video de trenes" value="${esc(st.premio)}"></div>
+      <div class="field"><label for="w-prem">Premio al terminar <span class="muted" style="font-weight:400">(si lo deja vacío, el premio son las burbujas de la app)</span></label><input type="text" id="w-prem" placeholder="Ej.: video de trenes" value="${esc(st.premio)}"></div>
       <div class="field"><span class="flabel">Foto del premio (opcional)</span><input type="file" accept="image/*" id="w-foto"></div>
-      <div class="field"><label for="w-ahora">Qué hace después de la actividad</label><input type="text" id="w-ahora" value="${esc(st.ahora)}"></div>`,
+      <div class="field"><label for="w-ahora">Qué hace después de la actividad <span class="muted" style="font-weight:400">(opcional)</span></label><input type="text" id="w-ahora" value="${esc(st.ahora)}"></div>`,
     ()=>`<h2 id="mtitle" style="margin:0;font-size:20px">¿Qué hace ya con el dinero?</h2><p class="muted" style="margin:0">Elija lo más alto que logra hoy. Con eso la app elige por dónde empezar.</p><div class="opciones">${PUEDE.map(([k,t])=>`<button data-o="${k}" aria-pressed="${st.puede===k}">${t}</button>`).join('')}</div>`,
     ()=>`<h2 id="mtitle" style="margin:0;font-size:20px">¿Tiene alguna de estas dificultades?</h2><p class="muted" style="margin:0">La app se ajusta sola: piezas más grandes, responder solo tocando, ayuda antes de equivocarse…</p>${chips(DIFIC,st.dificultades)}`
   ];
@@ -533,7 +538,7 @@ function asistente(existente){
         <li>Empieza en el <b>nivel ${lv.join(', ')} · ${esc(NIVELES[lv[0]].nombre)}</b>, con ${n.intentos} turnos.</li>
         <li>Piezas <b>${({pequenas:'pequeñas',normales:'normales',grandes:'grandes'})[n.tam||'normales']}</b>; responde <b>${n.respuesta==='tocar'?'solo tocando':'tocando o arrastrando'}</b>.</li>
         <li>Ayuda: ${n.pista==='espera'?'<b>antes de equivocarse</b> (borde azul a los 3 segundos)':'<b>después de un error</b>'}. Flechas guía y ejemplo con la mano al empezar cada nivel.</li>
-        <li>Premio: <b>${esc(n.premio||'por definir')}</b>. Después: <b>${esc(n.ahora||'—')}</b>.</li></ul>
+        <li>Premio: <b>${esc(usaBurbujas(n)?'burbujas para reventar (premio de la app)':n.premio)}</b>.${n.ahora?` Después: <b>${esc(n.ahora)}</b>.`:''}</li></ul>
       <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="w-ver">Ver la sesión</button><button class="btn primary" id="w-jugar">▶ Jugar ahora</button></div></div>`;
     $('#w-ver').onclick=()=>{ m.classList.add('hidden'); tabActual='preparar'; pintarDocente(); };
     $('#w-jugar').onclick=()=>{ m.classList.add('hidden'); irAJuegos(); };
@@ -566,9 +571,9 @@ function vNinos(el){
         <div class="field"><span class="flabel">Decir «¡bien!» en voz después de cada acierto</span><div class="seg" data-seg="sonidoBien"><button aria-pressed="${n.sonidoBien}" data-v="1">Sí</button><button aria-pressed="${!n.sonidoBien}" data-v="0">No, en silencio</button></div></div>
        </div>
        <div class="col">
-        <div class="field"><label for="f-prem">Premio (lo que más le interesa)</label><input type="text" id="f-prem" placeholder="Ej.: video de trenes" value="${esc(n.premio)}"></div>
+        <div class="field"><label for="f-prem">Premio propio <span class="muted" style="font-weight:400">(vacío = burbujas de la app)</span></label><input type="text" id="f-prem" placeholder="Ej.: video de trenes" value="${esc(n.premio)}"></div>
         <div class="field"><span class="flabel">Foto del premio (opcional)</span><div style="display:flex;gap:10px;align-items:center">${foto('premio_'+n.id)?`<img src="${foto('premio_'+n.id)}" alt="Foto del premio" style="width:90px;height:64px;object-fit:cover;border-radius:8px">`:''}<input type="file" accept="image/*" id="f-premfoto"></div></div>
-        <div class="field"><label for="f-ahora">Qué sigue al terminar</label><input type="text" id="f-ahora" placeholder="Ej.: recreo" value="${esc(n.ahora)}"></div>
+        <div class="field"><label for="f-ahora">Qué sigue al terminar <span class="muted" style="font-weight:400">(opcional; si lo deja vacío no se muestra)</span></label><input type="text" id="f-ahora" placeholder="Ej.: recreo" value="${esc(n.ahora)}"></div>
         <div class="field"><label for="f-crit">Criterio de dominio: aciertos sin ayuda de cada 10</label><input type="number" min="5" max="10" id="f-crit" value="${n.criterio}"></div>
        </div>
       </div>
@@ -650,7 +655,7 @@ function vPreparar(el){
         ${n.piezas.filter(d=>PIEZAS[d]).map(d=>{ const sel=(n.variantes||{})[d]||['p']; return `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px"><b style="min-width:120px">${PIEZAS[d].tipo==='billete'?'Billete':'Moneda'} ${esc(PIEZAS[d].label)}</b><div class="chk">${DB.variantes[d].map(v=>`<label><input type="checkbox" data-var="${d}|${esc(v.id)}" ${sel.includes(v.id)?'checked':''}> ${esc(v.nombre)}${fotoInst(v.id==='p'?d:d+':'+v.id)?'':' <span class="muted">(sin foto)</span>'}</label>`).join('')}</div></div>`; }).join('')}
       </div>
       </details>
-      <p class="note" style="margin-top:0">Premio: <b>${esc(n.premio||'sin definir (edítelo en Niños)')}</b> · Al terminar: <b>${esc(n.ahora||'—')}</b>${n.formato==='fisico'?' · En formato físico, el niño trabaja con la ficha impresa y usted registra cada turno en esta tableta.':''}</p>
+      <p class="note" style="margin-top:0">Premio: <b>${esc(usaBurbujas(n)?'burbujas para reventar (premio de la app)':n.premio)}</b>${n.ahora?` · Al terminar: <b>${esc(n.ahora)}</b>`:''}${n.formato==='fisico'?' · En formato físico, el niño trabaja con la ficha impresa y usted registra cada turno en esta tableta.':''}</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn" id="imp">Imprimir fichas (PDF)</button>
         <button class="btn primary" id="start" ${val?'disabled':''}>▶ Jugar · empezar la sesión de ${esc(n.id)}</button>
@@ -907,7 +912,7 @@ function armarImpresion(n, sel){
   if(sel.includes('tira')){
     const card=(lab,ic,txt)=>`<div class="pbox" style="width:80mm;height:62mm"><div style="font-size:20pt;font-weight:700">${lab}</div><div class="slotp" style="width:50mm;height:34mm;flex-direction:column;gap:2mm">${icon(ic,40,'#5F676C')}<span>${txt}</span></div></div>`;
     h+=`<div class="page">${head('Tira de anticipación y turnos','Velcro en cada recuadro. Se usa en todas las sesiones con la ficha física.')}
-    <div style="display:flex;align-items:center;gap:6mm;justify-content:center">${card('primero','trabajo','pictograma de trabajo')}${icon('flecha',32,'#9AA2A7')}${card('después','premio',esc(n&&n.premio||'foto del premio'))}${icon('flecha',32,'#9AA2A7')}${card('al final','listo',esc(n&&n.ahora||'lo que sigue'))}</div>
+    <div style="display:flex;align-items:center;gap:6mm;justify-content:center">${card('primero','trabajo','pictograma de trabajo')}${icon('flecha',32,'#9AA2A7')}${card('después','premio',esc(n&&n.premio||'foto del premio'))}</div>
     <div class="pbox" style="flex-direction:row;padding:4mm 6mm;justify-content:flex-start;gap:4mm"><b style="font-size:16pt;width:28mm">turnos</b>${'<div class="slotp" style="width:15mm;height:15mm"></div>'.repeat(5)}${icon('flecha',28,'#9AA2A7')}<div class="slotp" style="width:18mm;height:18mm">${icon('premio',30,'#5F676C')}</div><div style="margin-left:auto;display:flex;gap:2mm">${'<div class="pz" style="width:13mm;height:13mm;border-radius:50%;background:#7FAF8F"></div>'.repeat(5)}</div></div>
     <div class="pcut">${['mira','pon','toca','escucha y toca','descansa'].map(a=>`<div class="cutw"><div class="pbox" style="width:48mm;height:40mm;border:0"><span>${icon(accionIcon(a),44)}</span><b style="font-size:15pt">${a}</b></div></div>`).join('')}</div>
     </div>`;
@@ -1024,9 +1029,7 @@ function pantallaAnticipacion(){
     <div class="cards3">
      <div class="acard"><span class="ttl">primero</span><div class="ph">${icon('trabajo',64,'#5F676C')}</div><div style="width:260px;height:40px;display:flex;justify-content:center;align-items:center"><div id="antcas" style="transform-origin:center">${casillasHTML(false)}</div></div><span class="big">trabajo</span></div>
      ${icon('flecha',48,'#9AA2A7',2.4)}
-     <div class="acard"><span class="ttl">después</span><div class="ph">${premF?`<img src="${premF}" alt="">`:icon('premio',64,'#5F676C')}</div><span style="font-size:22px;color:#4F575C">${esc(n.premio||'')}</span><span class="big">premio</span></div>
-     ${icon('flecha',48,'#9AA2A7',2.4)}
-     <div class="acard"><span class="ttl">al final</span><div class="ph">${icon('listo',64,'#5F676C')}</div><span style="font-size:22px;color:#4F575C">${esc(n.ahora||'')}</span><span class="big">terminamos</span></div>
+     <div class="acard"><span class="ttl">después</span><div class="ph">${premF?`<img src="${premF}" alt="">`:(usaBurbujas(n)?BURBUJAS_IC:icon('premio',64,'#5F676C'))}</div><span style="font-size:22px;color:#4F575C">${esc(usaBurbujas(n)?'burbujas':(n.premio||''))}</span><span class="big">premio</span></div>
     </div>
    </div>
    <button class="go" id="go">${icon('play',30,'#fff',2)} empezar</button>${hotspots()}
@@ -1304,13 +1307,39 @@ function pantallaPausa(){
   decir(DB.consignas.pausa,'pausa');
   $('#seguir').onclick=()=>{ enPausa=false; if(T && !T.cerrado){ T.t0=Date.now(); T.pista=false; pintarTurno(); } else siguienteTurno(); };
 }
+/* Premio de la app: burbujas que suben despacio y se revientan con un toque. Sin sonido, colores suaves.
+   Sirve a cualquier niño; se usa cuando el niño no tiene un premio propio. */
+const BURBUJAS_IC='<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#5F676C" stroke-width="1.6" aria-hidden="true"><circle cx="9" cy="14" r="6"/><circle cx="17.5" cy="7" r="3.5"/><circle cx="18" cy="17.5" r="2"/><path d="M6.5 11.5a3 3 0 0 1 2.5-1.5" stroke-linecap="round"/></svg>';
+function usaBurbujas(n){ return !foto('premio_'+n.id) && !(n.premio||'').trim(); }
+function burbujas(caja, seg){
+  const lento=(S.n.sensorial||[]).includes('movimiento');
+  const tonos=['#A9CDEB','#B3DBBF','#EED69C','#CBBDE6','#EFC0B6'];
+  let vivas=0, reventadas=0;
+  const crear=(adelanto)=>{
+    if(!document.body.contains(caja)) return;
+    if(vivas<12){
+      const d=80+Math.random()*70, x=20+Math.random()*(caja.clientWidth-d-40), dur=(lento?13:8)+Math.random()*3, c=tonos[Math.floor(Math.random()*tonos.length)];
+      const b=document.createElement('button'); b.className='burbuja'; b.setAttribute('aria-label','burbuja');
+      b.style.cssText=`width:${d}px;height:${d}px;left:${x}px;background:radial-gradient(circle at 32% 30%,#FFFFFF 0 14%,${c}cc 15% 70%,${c} 100%);animation-duration:${dur}s,${(2.6+Math.random()*1.4).toFixed(1)}s${adelanto?`;animation-delay:-${(Math.random()*dur*0.7).toFixed(1)}s,0s`:''}`;
+      const quitar=()=>{ if(b.parentNode){ b.remove(); vivas--; } };
+      b.addEventListener('animationend',e=>{ if(e.animationName==='subir') quitar(); });
+      b.addEventListener('pointerdown',e=>{ e.preventDefault(); if(b.classList.contains('pop')) return; reventadas++; const r=b.getBoundingClientRect(), cr=caja.getBoundingClientRect(), sc=cr.width/caja.clientWidth||1;
+        b.style.top=((r.top-cr.top)/sc)+'px'; b.style.bottom='auto'; b.style.animation='none'; b.classList.add('pop'); setTimeout(quitar,260); });
+      caja.appendChild(b); vivas++;
+    }
+    if(!adelanto) timers.push(setTimeout(()=>crear(false), lento?1100:700));
+  };
+  for(let i=0;i<6;i++) crear(true);  // las primeras ya aparecen repartidas por la pantalla
+  crear(false);
+}
 function pantallaRefuerzo(){
   const n=S.n, premF=foto('premio_'+n.id), seg=20;
   $('#stage').innerHTML = barra('¡bien!', DB.consignas.bien, casillasHTML(false)) + `<div class="area" style="gap:30px">
-    <div style="width:640px;height:380px;border-radius:28px;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-direction:column;gap:12px">${premF?`<img src="${premF}" alt="" style="width:100%;height:100%;object-fit:cover">`:icon('premio',110,'#5F676C',1.4)+`<span style="font-size:34px;font-weight:700">${esc(n.premio||'premio')}</span>`}</div>
+    ${usaBurbujas(n)?`<div id="burb" style="position:relative;width:1180px;height:520px;border-radius:28px;background:#F7FAFC;overflow:hidden;touch-action:none"></div>`:`<div style="width:640px;height:380px;border-radius:28px;background:var(--soft);display:flex;align-items:center;justify-content:center;overflow:hidden;flex-direction:column;gap:12px">${premF?`<img src="${premF}" alt="" style="width:100%;height:100%;object-fit:cover">`:icon('premio',110,'#5F676C',1.4)+`<span style="font-size:34px;font-weight:700">${esc(n.premio)}</span>`}</div>`}
     <div class="timer ${n.barra===false?'hidden':''}" aria-label="Tiempo del premio"><i id="tbar"></i></div></div>${hotspots()}`;
   bindHot(); $('#hpause').classList.add('hidden'); $('#spk').onclick=()=>decir(DB.consignas.bien,'bien');
   if(n.sonidoBien) decir(DB.consignas.bien,'bien');
+  if($('#burb')) burbujas($('#burb'), seg);
   const bar=$('#tbar'); bar.style.transition=`width ${seg}s linear`; requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width='0%'));
   timers.push(setTimeout(pantallaFin, seg*1000));
 }
@@ -1319,7 +1348,7 @@ function pantallaFin(){
   const n=S.n; cerrarSesionDatos(false);
   const txt = DB.consignas.fin + (n.ahora? ', ahora '+n.ahora : '');
   $('#stage').innerHTML = barra('terminamos', txt, casillasHTML(false)) + `<div class="area" style="gap:36px">
-    <div class="cards3"><div class="acard" style="height:330px">${icon('listo',120,'#4D7A5C',1.4)}<span class="big">terminamos</span></div>${icon('flecha',48,'#9AA2A7',2.4)}<div class="acard" style="height:330px"><span class="ttl">ahora</span><div class="ph" style="font-size:30px;font-weight:700">${esc(n.ahora||'…')}</div></div></div>
+    <div class="cards3"><div class="acard" style="height:330px">${icon('listo',120,'#4D7A5C',1.4)}<span class="big">terminamos</span></div>${n.ahora?`${icon('flecha',48,'#9AA2A7',2.4)}<div class="acard" style="height:330px"><span class="ttl">ahora</span><div class="ph" style="font-size:30px;font-weight:700">${esc(n.ahora)}</div></div>`:''}</div>
     <span style="font-family:var(--ui-font);font-size:15px;color:#9AA2A7">Docente: mantenga presionado el candado 3 segundos para volver al panel.</span></div>${hotspots()}`;
   bindHot(); $('#hpause').classList.add('hidden'); $('#spk').onclick=()=>decir(txt,'fin');
   decir(txt,'fin');
@@ -1370,13 +1399,20 @@ function pantallaFisica(){
 /* =========================================================
    INICIO
    ========================================================= */
+const ESTABLECIDA={niveles:[1,2,3,6], fases:{1:'1',2:'2a',3:'3a',6:'6a'}};
+function aplicarEstablecida(n){
+  // 4 juegos en los que el niño solo toca (nada de escuchar): 1 moneda o billete, 2 igual a igual, 3 ¿cuál es igual?, 6 encuentra en la mesa (con la foto)
+  n.niveles=[...ESTABLECIDA.niveles]; n.fases={...ESTABLECIDA.fases}; n.respuesta='tocar'; n.pide='muestra'; n.intentos=5; n.premio=''; n.ahora=''; n.establecida=true; nivelesDe(n);
+}
 function fichaEstablecida(){
   // Primera vez: una ficha ya configurada para que la app empiece a jugar de inmediato
-  const n=nuevoNino(); n.niveles=[1,2,3]; n.fases={1:'1',2:'2a',3:'3a'}; nivelesDe(n); n.premio=''; n.ahora='';
+  const n=nuevoNino(); aplicarEstablecida(n);
   DB.activo=n.id; save(); return n;
 }
 function inicio(){
   // Versión establecida: al abrir, los juegos empiezan de una. El docente entra con el candado (3 s) y su PIN.
+  // fichas de inicio creadas por la versión 1.1 (niveles 1-2-3, nunca editadas): pasan a los 4 juegos de tocar
+  DB.ninos.forEach(x=>{ if(!x.conocido && !x.establecida && !x.premio && JSON.stringify(x.niveles)==='[1,2,3]' && x.fases && x.fases[2]==='2a' && x.fases[3]==='3a' && !DB.registros.some(r=>r.nino===x.id && r.nivel>3)){ aplicarEstablecida(x); save(); } });
   let n = (DB.activo && nino(DB.activo)) || selNino();
   if(!n) n=fichaEstablecida();
   if(validarPiezas(n)){ abrirDocente('preparar'); return; }
