@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="./iconos/icono-192.png">
@@ -118,7 +119,9 @@ th{font-size:12px;color:var(--ink3);font-weight:600}
 .pz.dim{opacity:.4;filter:grayscale(1)}
 
 /* ---------- Niño ---------- */
-#nino{position:fixed;inset:0;background:#fff;overflow:hidden;touch-action:none}
+#nino{position:fixed;inset:0;background:#fff;overflow:hidden;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#nino img{-webkit-user-drag:none;-webkit-touch-callout:none;pointer-events:none}
+button,a,input,label,select,summary{touch-action:manipulation}
 #stage{position:absolute;left:0;top:0;width:1280px;height:800px;transform-origin:0 0;background:#fff;font-family:var(--child-font);color:var(--ink)}
 .bar{height:128px;display:flex;align-items:center;gap:20px;padding:20px 32px;border-bottom:2px solid var(--soft2)}
 .spk{width:88px;height:88px;border-radius:44px;border:0;background:var(--soft);display:flex;align-items:center;justify-content:center;flex-shrink:0}
@@ -187,11 +190,11 @@ th{font-size:12px;color:var(--ink3);font-weight:600}
 @keyframes breath{0%,100%{transform:scale(.6)}50%{transform:scale(1.25)}}
 @media (prefers-reduced-motion: reduce){.breath{animation:none}}
 
-#salirDoc{position:fixed;left:0;bottom:0;width:120px;height:120px;border:0;background:transparent;z-index:70;padding:0}
+#salirDoc{position:fixed;left:env(safe-area-inset-left,0px);bottom:env(safe-area-inset-bottom,0px);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;width:120px;height:120px;border:0;background:transparent;z-index:70;padding:0}
 /* Print Clearly no trae negrita: se engrosa con un trazo para que se lea bien de lejos */
 #stage .act span,#stage .tray .tl,#stage .namebtn,#stage .acard .big,#stage .acard .ttl,#stage .go,#girar span,.page b,.page .pbox div{-webkit-text-stroke:1.1px currentColor}
 #girar{display:none;position:absolute;inset:0;background:#fff;z-index:60;flex-direction:column;align-items:center;justify-content:center;gap:16px;font:700 28px var(--child-font);color:#2F3437}
-@media (orientation: portrait) and (max-width: 820px){ #girar{display:flex} }
+@media (orientation: portrait) and (max-width: 1100px){ #girar{display:flex} }
 
 /* ---------- Modal PIN ---------- */
 .modal{position:fixed;inset:0;background:rgba(47,52,55,.45);display:flex;align-items:center;justify-content:center;z-index:100}
@@ -240,7 +243,7 @@ th{font-size:12px;color:var(--ink3);font-weight:600}
 </div>
 
 <!-- ================= NIÑO ================= -->
-<div id="nino" class="hidden"><div id="stage"></div><button id="salirDoc" aria-label="Panel del docente: mantener presionado 3 segundos"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2F3437" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button><div id="girar" role="alert"><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#2F3437" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 0 1 4-5"/><path d="M3 4v5h5"/></svg><span>Gire el teléfono</span></div></div>
+<div id="nino" class="hidden"><div id="stage"></div><button id="salirDoc" aria-label="Panel del docente: mantener presionado 3 segundos"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#2F3437" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button><div id="girar" role="alert"><svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="#2F3437" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 9a9 9 0 0 1 4-5"/><path d="M3 4v5h5"/></svg><span>Gire la pantalla</span></div></div>
 
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="mtitle"></div>
 <div id="print"></div>
@@ -372,16 +375,35 @@ function alertBox(msg){
 let vozES=null;
 function elegirVoz(){ try{ const vs=speechSynthesis.getVoices(); vozES = vs.find(v=>/es[-_]EC/i.test(v.lang)) || vs.find(v=>/es[-_](419|MX|CO|PE|US)/i.test(v.lang)) || vs.find(v=>/^es/i.test(v.lang)) || null; }catch(e){} }
 try{ speechSynthesis.onvoiceschanged=elegirVoz; elegirVoz(); }catch(e){}
+/* iPad / iPhone: Safari solo deja sonar audio y voz después de un toque. Con el primer toque se "despiertan" ambos. */
+const ES_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+function despertarSonido(){
+  document.removeEventListener('pointerdown',despertarSonido,true); document.removeEventListener('touchend',despertarSonido,true);
+  try{ const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }catch(e){}
+  try{ if(!audioActual) audioActual=new Audio(); audioActual.muted=true; audioActual.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='; const p=audioActual.play(); if(p) p.then(()=>{ audioActual.pause(); audioActual.muted=false; }).catch(()=>{ audioActual.muted=false; }); }catch(e){}
+  try{ elegirVoz(); }catch(e){}
+}
+// mantener presionado no debe abrir el menú de copiar/guardar imagen
+['nino','salirDoc'].forEach(id=>{ const e=document.getElementById(id); if(e) e.addEventListener('contextmenu',ev=>ev.preventDefault()); });
+document.addEventListener('pointerdown',despertarSonido,true); document.addEventListener('touchend',despertarSonido,true);
+/* Guardar un archivo: en iPad abre «Compartir» (Guardar en Archivos, Drive, correo); en los demás equipos se descarga. */
+async function guardarArchivo(blob, nombre){
+  try{
+    if(ES_IOS && navigator.canShare){ const f=new File([blob],nombre,{type:blob.type||'application/octet-stream'}); if(navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:nombre}); return; } }
+  }catch(e){ if(e && e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nombre; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},1500);
+}
 const KEYAUD='cuales_audio_';
 let audioActual=null;
 function audioDe(clave){ try{ return localStorage.getItem(KEYAUD+clave); }catch(e){ return null; } }
 function setAudio(clave,url){ try{ if(url) localStorage.setItem(KEYAUD+clave,url); else localStorage.removeItem(KEYAUD+clave); return true; }catch(e){ alertBox('La grabación no cupo en la memoria de la tableta. Grábela más corta.'); return false; } }
-function reproducir(clave){ const a=clave&&audioDe(clave); if(!a) return false; try{ speechSynthesis.cancel(); }catch(e){} try{ if(audioActual) audioActual.pause(); audioActual=new Audio(a); audioActual.play().catch(()=>{}); }catch(e){ return false; } return true; }
+function reproducir(clave, siFalla){ const a=clave&&audioDe(clave); if(!a) return false; try{ speechSynthesis.cancel(); }catch(e){} try{ if(!audioActual) audioActual=new Audio(); audioActual.pause(); audioActual.src=a; audioActual.play().catch(()=>{ if(siFalla) siFalla(); }); }catch(e){ return false; } return true; }
 function decir(txt, clave, siempre){
   // siempre=true: la consigna suena aunque la voz esté apagada (en «Escucho y toco» escucharla es la tarea)
   if(!txt) return;
   if(!siempre && (!DB.voz || (S && S.n && S.n.voz===false))) return;
-  if(reproducir(clave)) return;
+  const hablar=()=>{ try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.lang = vozES?vozES.lang:'es-ES'; if(vozES) u.voice=vozES; u.rate=0.85; speechSynthesis.speak(u); }catch(e){} };
+  if(reproducir(clave, hablar)) return;   // si la grabación no se puede reproducir en este equipo, habla la voz de la tableta
   try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(txt); u.lang = vozES?vozES.lang:'es-ES'; if(vozES) u.voice=vozES; u.rate=0.85; speechSynthesis.speak(u); }catch(e){}
 }
 
@@ -432,7 +454,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.4';
+const VERSION_APP='1.5';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -807,7 +829,7 @@ function copiarCSV(id){
 }
 function exportarCSV(id){
   const blob=new Blob(['\ufeff'+csvTexto(id)],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`cual-es_${id||'todos'}_${new Date().toISOString().slice(0,10)}.csv`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
+  guardarArchivo(blob, `cual-es_${id||'todos'}_${new Date().toISOString().slice(0,10)}.csv`);
 }
 
 /* ---------- Banco de piezas ---------- */
@@ -894,7 +916,7 @@ function vAjustes(el){
    <div class="card"><h2>Datos</h2><p class="muted" style="margin-top:0">Todo se guarda solo en el navegador de esta tableta. Si se borran los datos del navegador, se pierden: haga el respaldo semanal.</p>
     ${memoriaOK?'':'<div class="warn">El navegador no permite guardar datos. La sesión funciona, pero no se conservará.</div>'}
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="csvall">Exportar CSV de todos</button><button class="btn" id="csvallc">Copiar CSV de todos</button><button class="btn danger" id="borrar">Borrar todos los registros</button></div></div>
-   <div class="card"><h2>Esta app</h2><p class="muted" style="margin-top:0">Versión ${VERSION_APP}. ${APP.instalada?'Está instalada en este dispositivo y funciona sin internet.':APP.sw?'Ya funciona sin internet en este navegador.':'Para usarla sin internet, ábrala desde su dirección web e instálela.'}</p>
+   <div class="card"><h2>Esta app</h2><p class="muted" style="margin-top:0">Versión ${VERSION_APP}. ${APP.instalada?'Está instalada en este dispositivo y funciona sin internet.':(ES_IOS?'En iPad: ábrala en <b>Safari</b>, toque el botón <b>Compartir</b> (cuadro con flecha hacia arriba) y elija <b>«Agregar a pantalla de inicio»</b>. Use siempre el icono de la pantalla de inicio: ahí se guardan las fichas y funciona sin internet.':APP.sw?'Ya funciona sin internet en este navegador.':'Para usarla sin internet, ábrala desde su dirección web e instálela.')}</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap">${APP.prompt?'<button class="btn primary" id="instalar">Instalar en este dispositivo</button>':''}${APP.nueva?'<button class="btn primary" id="actualizar2">Actualizar a la versión nueva</button>':''}${persistOK===true?'<span class="muted">Datos protegidos: el navegador no los borrará para liberar espacio.</span>':''}</div></div>
   </div></div>`;
   if($('#instalar',el)) $('#instalar',el).onclick=async()=>{ const pr=APP.prompt; APP.prompt=null; pr.prompt(); try{ await pr.userChoice; }catch(e){} pintarDocente(); };
@@ -915,7 +937,7 @@ function clavesLS(pref){ const o={}; try{ for(let i=0;i<localStorage.length;i++)
 function copiaCompleta(){
   const data={app:'cual-es', version:2, fecha:new Date().toISOString(), db:DB, fotos:clavesLS(KEYFOTO), audios:clavesLS(KEYAUD)};
   const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=`cual-es_copia_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
+  guardarArchivo(blob, `cual-es_copia_${new Date().toISOString().slice(0,10)}.json`);
   DB.ultimaCopia=new Date().toISOString(); save();
 }
 function restaurarCopia(file){
@@ -1007,7 +1029,7 @@ function iniciarSesion(n){ DB.activo=n.id; DB.sel=n.id; save(); iniciarSesionBas
 function iniciarSesionBase(n, orden){
   const bloques= orden ? orden.slice() : nivelesDe(n).slice();
   S={ n, inst:instancias(n), ses:'S'+Date.now().toString(36), turno:0, bloques, porBloque:n.intentos, total:n.intentos*bloques.length, cola:[], hechos:0, errSeguidos:0, avisos:[], formato:n.formato, prev:{} };
-  try{ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
+  try{ const d=document.documentElement; if(d.requestFullscreen) d.requestFullscreen().catch(()=>{}); else if(d.webkitRequestFullscreen && !ES_IOS) d.webkitRequestFullscreen(); }catch(e){}
   if(n.formato==='fisico'){ pantallaFisica(); return; }
   $('#docente').classList.add('hidden'); $('#nino').classList.remove('hidden'); escalar();
   pantallaAnticipacion();
