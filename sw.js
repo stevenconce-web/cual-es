@@ -1,5 +1,5 @@
-/* ¿Cuál es? · funcionamiento sin internet. Versión del paquete: b27ecb24cc (cambia sola cada vez que se arma una versión nueva) */
-const CACHE='cuales-b27ecb24cc';
+/* ¿Cuál es? · funcionamiento sin internet. Versión del paquete: ee93cf0664 (cambia sola cada vez que se arma una versión nueva) */
+const CACHE='cuales-ee93cf0664';
 const ARCHIVOS=['./','./index.html','./manifest.webmanifest','./iconos/icono-192.png','./iconos/icono-512.png','./iconos/icono-maskable-512.png','./iconos/apple-touch-icon.png'];
 self.addEventListener('install', e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARCHIVOS.map(u=>new Request(u,{cache:'reload'}))))); });
 self.addEventListener('activate', e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('cuales-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });

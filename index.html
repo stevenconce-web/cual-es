@@ -221,6 +221,24 @@ th{font-size:12px;color:var(--ink3);font-weight:600}
 .slotp{border:0.6mm dashed #9AA2A7;border-radius:3mm;display:flex;align-items:center;justify-content:center;font:10pt var(--ui-font);color:#5F676C;text-align:center}
 .blue-frame{border:4mm solid #5B8DB8;border-radius:4mm}
 .pbox{border:0.5mm solid #D9DDE0;border-radius:5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3mm}
+
+/* Pantallas bajas (celular en horizontal): las ventanas se pueden desplazar y nada queda fuera de la vista */
+.modal{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px}
+.modal>.mbox{margin:auto;flex-shrink:0;max-height:none !important;overflow:visible !important}
+@media (max-height:520px){
+  .mbox{padding:16px;gap:10px}
+  .pad{gap:6px}
+  .pad button{height:44px;font-size:20px}
+  .pinshow{font-size:22px;min-height:28px}
+  .dtop{padding:6px 16px}
+  .pasos{padding:6px 12px;gap:6px}
+  .pasos button{min-height:38px;padding:4px 12px;font-size:14px}
+  .pasos button b{width:22px;height:22px;font-size:12px}
+}
+@media (max-height:520px) and (orientation:landscape){
+  .mbox:has(.pad){width:min(560px,94vw);display:grid;grid-template-columns:1fr 1.4fr;align-items:center;column-gap:20px}
+  .mbox:has(.pad) .pad{grid-row:1 / span 2;grid-column:2}
+}
 </style>
 </head>
 <body>
@@ -432,7 +450,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.4';
+const VERSION_APP='1.4.1';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
