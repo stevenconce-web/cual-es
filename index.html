@@ -46,6 +46,9 @@ input,select,textarea{font:inherit;color:inherit}
 .pasos button[aria-current="step"]{border-color:var(--ink);color:var(--ink);font-weight:600}
 .pasos button[aria-current="step"] b{background:var(--ink);color:#fff}
 .pasos button.hecho b{background:#E7F1EA;color:#2F5B3D}
+.pasos button.jugar{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:600}
+.pasos button.jugar b{background:#fff;color:var(--ink)}
+.pasos .sep{width:1px;height:28px;background:var(--line);margin:0 6px}
 .ayuda{margin:-4px 0 14px;color:var(--ink2);font-size:15px}
 details.mas{border:1px solid var(--line);border-radius:12px;padding:0 16px;margin:6px 0 14px;background:#FCFCFB}
 details.mas>summary{cursor:pointer;padding:14px 0;font-weight:600;min-height:44px;list-style-position:inside}
@@ -209,14 +212,10 @@ th{font-size:12px;color:var(--ink3);font-weight:600}
   <div class="dtop">
     <h1>¿Cuál es? · Docente</h1>
     <div class="tabs" role="tablist" aria-label="Secciones">
-      <button class="tab" role="tab" data-tab="ninos">Niños</button>
-      <button class="tab" role="tab" data-tab="preparar">Preparar sesión</button>
       <button class="tab" role="tab" data-tab="progreso">Progreso</button>
       <button class="tab" role="tab" data-tab="banco">Banco de piezas</button>
       <button class="tab" role="tab" data-tab="fichas">Fichas físicas</button>
-      <button class="tab" role="tab" data-tab="ajustes">Ajustes</button>
     </div>
-    <button class="btn dark" id="aJuegos" style="margin-left:auto">▶ Ir a los juegos</button>
   </div>
   <div class="pasos" id="pasos" aria-label="Pasos para usar la app"></div>
   <div class="dmain" id="dmain"></div>
@@ -379,7 +378,8 @@ const IC = {
   busca:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/>',
   trabajo:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 13h10M7 17h6"/>',
   flecha:'<path d="M3 12h16"/><path d="M13 6l6 6-6 6"/>',
-  play:'<path d="M7 4l13 8-13 8z"/>'
+  play:'<path d="M7 4l13 8-13 8z"/>',
+  ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>'
 };
 function icon(k,s=56,c='#2F3437',w=1.8){ return `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`; }
 function accionIcon(a){ return a==='mira'?'mira':a==='pon'?'pon':a==='escucha y toca'?'oreja':a==='descansa'?'pausa':a==='terminamos'?'listo':a==='¡bien!'?'listo':a==='busca'?'busca':'toca'; }
@@ -410,9 +410,9 @@ function abrirDocente(tab){
   pintarDocente(); guiaDocente();
 }
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
-$('#aJuegos').onclick=()=>irAJuegos();
+
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.2.3';
+const VERSION_APP='1.3';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -450,11 +450,13 @@ function pintarDocente(){
 function selNino(){ if(DB.sel && nino(DB.sel)) return nino(DB.sel); return DB.ninos[0]||null; }
 function pintarPasos(){
   const n=selNino(), conocido = n && n.conocido;
-  const paso = tabActual==='ninos'?1 : tabActual==='preparar'?2 : 0;
+  const paso = tabActual==='ninos'?1 : tabActual==='preparar'?2 : tabActual==='ajustes'?4 : 0;
   $('#pasos').innerHTML=`<button data-paso="1" ${paso===1?'aria-current="step"':''} class="${conocido?'hecho':''}"><b>${conocido?'✓':'1'}</b>Conocer al niño</button>${icon('flecha',22,'#9AA2A7',2)}
    <button data-paso="2" ${paso===2?'aria-current="step"':''}><b>2</b>Preparar la sesión</button>${icon('flecha',22,'#9AA2A7',2)}
-   <button data-paso="3"><b>3</b>Jugar${n?' · '+esc(n.id):''}</button>`;
-  $$('[data-paso]',$('#pasos')).forEach(b=>b.onclick=()=>{ const k=b.dataset.paso; if(k==='1'){ tabActual='ninos'; pintarDocente(); } else if(k==='2'){ tabActual='preparar'; pintarDocente(); } else irAJuegos(); });
+   <button data-paso="3" class="jugar"><b>3</b>Jugar${n?' · '+esc(n.id):''}</button>
+   <span class="sep" aria-hidden="true"></span>
+   <button data-paso="4" ${paso===4?'aria-current="step"':''}><b>${icon('ajustes',16,'currentColor',2)}</b>Ajustes</button>`;
+  $$('[data-paso]',$('#pasos')).forEach(b=>b.onclick=()=>{ const k=b.dataset.paso; if(k==='1'){ tabActual='ninos'; pintarDocente(); } else if(k==='2'){ tabActual='preparar'; pintarDocente(); } else if(k==='4'){ tabActual='ajustes'; pintarDocente(); } else irAJuegos(); });
 }
 function irAJuegos(){
   const n=selNino(); if(!n){ asistente(); return; }
@@ -547,6 +549,11 @@ function asistente(existente){
 }
 
 /* ---------- Niños ---------- */
+function resumenFicha(n){
+  const lista=(arr,dic)=>(arr||[]).map(k=>(dic.find(d=>d[0]===k)||[k,k])[1].toLowerCase()).join(', ');
+  const fila=(t,v)=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 190px;color:var(--ink2)">${t}</span><span style="font-weight:600">${v}</span></div>`;
+  return `<div style="margin:12px 0">${fila('Se comunica',esc(n.comunicacion||'—'))}${fila('Le molesta',esc(lista(n.sensorial,SENSORIAL)||'nada marcado'))}${fila('Dificultades',esc(lista(n.dificultades,DIFIC)||'ninguna marcada'))}${fila('Le gusta',esc(n.intereses||'—'))}${fila('Premio',esc(usaBurbujas(n)?'burbujas de la app':n.premio))}${fila('Sesión',esc(textoNiveles(n)))}</div>`;
+}
 function vNinos(el){
   const n=selNino();
   el.innerHTML=`
@@ -561,7 +568,10 @@ function vNinos(el){
     <div class="card col">
       ${n?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Ficha de ${esc(n.id)}</h2><button class="btn primary" id="wiz">${n.conocido?'Revisar con las preguntas «Conociendo al niño»':'Completar «Conociendo al niño»'}</button></div>
       ${n.conocido?'':'<div class="warn" style="margin:12px 0">Esta ficha todavía no tiene el perfil del niño. Complete «Conociendo al niño»: son 6 preguntas cortas y dejan la sesión configurada.</div>'}
-      <div class="field" style="margin-top:12px"><span class="flabel">Perfil sensorial: le molesta o le cuesta</span><div class="chk">${SENSORIAL.map(([k,t])=>`<label><input type="checkbox" data-sens="${k}" ${(n.sensorial||[]).includes(k)?'checked':''}> ${t}</label>`).join('')}</div></div>
+      ${resumenFicha(n)}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px"><button class="btn dark" id="gopre">Siguiente: preparar su sesión →</button></div>
+      <details class="mas" id="masficha" ${masAbierto?'open':''}><summary>Editar los datos uno por uno</summary>
+      <div class="field" style="margin-top:4px"><span class="flabel">Perfil sensorial: le molesta o le cuesta</span><div class="chk">${SENSORIAL.map(([k,t])=>`<label><input type="checkbox" data-sens="${k}" ${(n.sensorial||[]).includes(k)?'checked':''}> ${t}</label>`).join('')}</div></div>
       <div class="field"><span class="flabel">Dificultades</span><div class="chk">${DIFIC.map(([k,t])=>`<label><input type="checkbox" data-dif="${k}" ${(n.dificultades||[]).includes(k)?'checked':''}> ${t}</label>`).join('')}</div></div>
       <div class="field"><label for="f-int">Lo que le gusta (intereses)</label><input type="text" id="f-int" placeholder="Ej.: trenes, dinosaurios, música" value="${esc(n.intereses)}"></div>
       <div class="row">
@@ -577,7 +587,8 @@ function vNinos(el){
         <div class="field"><label for="f-crit">Criterio de dominio: aciertos sin ayuda de cada 10</label><input type="number" min="5" max="10" id="f-crit" value="${n.criterio}"></div>
        </div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn dark" id="gopre">Preparar su sesión</button><button class="btn danger" id="del">Borrar ficha y sus registros</button></div>`
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn danger" id="del">Borrar ficha y sus registros</button></div>
+      </details>`
       :`<h2>Todavía no hay fichas</h2><p class="muted">Cree la primera ficha con «+ Nueva ficha».</p>`}
     </div>
   </div>`;
@@ -585,6 +596,7 @@ function vNinos(el){
   $('#add').onclick=()=>asistente();
   if(!n) return;
   $('#wiz').onclick=()=>asistente(n);
+  const mf=$('#masficha',el); if(mf) mf.ontoggle=()=>{ masAbierto=mf.open; };
   $('#f-int').onchange=e=>{n.intereses=e.target.value;save();};
   $$('[data-sens]',el).forEach(c=>c.onchange=()=>{ const k=c.dataset.sens; n.sensorial=c.checked?[...new Set([...(n.sensorial||[]),k])]:(n.sensorial||[]).filter(x=>x!==k); aplicarPerfil(n,false); save(); pintarDocente(); });
   $$('[data-dif]',el).forEach(c=>c.onchange=()=>{ const k=c.dataset.dif; n.dificultades=c.checked?[...new Set([...(n.dificultades||[]),k])]:(n.dificultades||[]).filter(x=>x!==k); aplicarPerfil(n,false); save(); pintarDocente(); });
@@ -617,7 +629,7 @@ function vPreparar(el){
       <div style="display:flex;flex-direction:column;gap:6px">${DB.ninos.map(x=>`<button class="btn" data-repetir="${esc(x.id)}" ${validarPiezas(x)?'disabled':''} style="text-align:left">▶ ${esc(x.id)} · ${esc(textoNiveles(x))}</button>`).join('')}</div>
     </div>
     <div class="card col">
-      ${n.id===ID_INICIO?'<div class="note" style="margin-bottom:12px">Esta es la <b>sesión de presentación</b>: es la que se juega apenas se abre la app. Tiene siempre los mismos 4 juegos de tocar (1, 2, 3 y 6), sin sonido, y el premio de burbujas; si la cambia aquí, vuelve a quedar igual la próxima vez que se abra la app. Para cada niño, cree su propia ficha.</div>':''}
+      ${n.id===ID_INICIO?'<div class="note" style="margin-bottom:12px">Esta es la <b>sesión de presentación</b>: es la que se juega apenas se abre la app. Tiene siempre los mismos 4 juegos (1, 2, 3 y 6), sin sonido y con el premio de burbujas; al terminar vuelve a empezar con los juegos en otro orden. Si la cambia aquí, vuelve a quedar igual la próxima vez que se abra la app. Para cada niño, cree su propia ficha.</div>':''}
       <h2>Sesión de ${esc(n.id)} <span class="muted" style="font-weight:400">· comunicación: ${esc(n.comunicacion)}${n.sensible?' · sensible a: '+esc(n.sensible):''}</span></h2>
       ${n.propuesta?`<div class="ok" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span>${esc(n.propuesta)}</span>${n.propuestaNiveles&&n.propuestaNiveles.length?`<button class="btn" id="aceptar">${n.propuestaNiveles.length>1?'Avanzar esos niveles':'Pasar a la siguiente fase'}</button>`:''}<button class="btn" id="ignorar">${n.propuestaNiveles&&n.propuestaNiveles.length?'Seguir como está':'Entendido'}</button></div>`:''}
       <div class="field"><span class="flabel">Niveles de la sesión <span class="muted" style="font-weight:400">· puede marcar varios: se presentan en orden, uno después de otro</span></span><div class="seg" id="s-nivel">${[1,2,3,4,5,6].map(i=>`<button aria-pressed="${NV.includes(i)}" data-v="${i}" title="${NIVELES[i].nombre}">${i} · ${NIVELES[i].nombre}</button>`).join('')}</div></div>
@@ -952,8 +964,8 @@ function escalar(){ const st=$('#stage'); const s=Math.min(window.innerWidth/128
 window.addEventListener('resize',()=>{ if(!$('#nino').classList.contains('hidden')) escalar(); });
 
 function iniciarSesion(n){ DB.activo=n.id; DB.sel=n.id; save(); iniciarSesionBase(n); }
-function iniciarSesionBase(n){
-  const bloques=nivelesDe(n).slice();
+function iniciarSesionBase(n, orden){
+  const bloques= orden ? orden.slice() : nivelesDe(n).slice();
   S={ n, inst:instancias(n), ses:'S'+Date.now().toString(36), turno:0, bloques, porBloque:n.intentos, total:n.intentos*bloques.length, cola:[], hechos:0, errSeguidos:0, avisos:[], formato:n.formato, prev:{} };
   try{ document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(()=>{}); }catch(e){}
   if(n.formato==='fisico'){ pantallaFisica(); return; }
@@ -1147,7 +1159,7 @@ function siguienteTurno(){
   const bloque=Math.floor(S.hechos/(S.porBloque||S.total));
   S.ejemplos=S.ejemplos||{};
   T=generarTurno(); T.t0=Date.now(); T.pista=false; T.errores=0; T.primera=null; T.cerrado=false;
-  if(S.n.demo!==false && !S.ejemplos[bloque]){ S.ejemplos[bloque]=true; T.demo=true; }
+  if(S.n.demo!==false && !S.sinEjemplo && !S.ejemplos[bloque]){ S.ejemplos[bloque]=true; T.demo=true; }
   pintarTurno();
 }
 /* ----- Flechas guía ----- */
@@ -1345,8 +1357,22 @@ function pantallaRefuerzo(){
   const bar=$('#tbar'); bar.style.transition=`width ${seg}s linear`; requestAnimationFrame(()=>requestAnimationFrame(()=>bar.style.width='0%'));
   timers.push(setTimeout(pantallaFin, seg*1000));
 }
+/* Presentación en ronda: después del premio, los 4 juegos vuelven a empezar en otro orden, para que el niño no se aprenda la secuencia. */
+function otroOrden(prev){
+  let o; let i=0;
+  do{ o=[...prev]; for(let k=o.length-1;k>0;k--){ const j=Math.floor(Math.random()*(k+1)); [o[k],o[j]]=[o[j],o[k]]; } i++; }
+  while(i<30 && (o.join()===prev.join() || o[0]===prev[0]));   // distinto orden y que no empiece con el mismo juego
+  return o;
+}
+function nuevaRonda(){
+  const n=S.n, previo=S.bloques.slice(), ronda=(S.ronda||1)+1;
+  cerrarSesionDatos(false);
+  iniciarSesionBase(n, otroOrden(previo));
+  S.ronda=ronda; S.sinEjemplo=true;   // la mano de ejemplo solo en la primera ronda
+}
 function pantallaFin(){
   limpiarTimers();
+  if(S.n.id===ID_INICIO){ nuevaRonda(); return; }
   const n=S.n; cerrarSesionDatos(false);
   const txt = DB.consignas.fin + (n.ahora? ', ahora '+n.ahora : '');
   $('#stage').innerHTML = barra('terminamos', txt, casillasHTML(false)) + `<div class="area" style="gap:36px">
@@ -1362,6 +1388,7 @@ function cerrarSesionDatos(interrumpida){
   // propuesta de avance, nivel por nivel: criterio en esta sesión y en la anterior con el mismo nivel y fase
   const todas=sesionesDe(n.id).filter(s=>s.n>=5); const listos=[];
   n.propuesta=null; n.propuestaNiveles=null;
+  if(n.id===ID_INICIO){ save(); return; }   // la presentación es fija: no propone subir de fase
   [...new Set(rs.map(r=>r.nivel))].sort((a,b)=>a-b).forEach(l=>{
     const ss=todas.filter(s=>s.nivel===l); const ult=ss[ss.length-1], ant=ss[ss.length-2];
     const ok=s=> s && s.fase===faseDe(n,l) && (s.sin/s.n)*10 >= n.criterio;
@@ -1428,8 +1455,8 @@ function guiaDocente(){
   if(DB.guiaVista) return; DB.guiaVista=true; save();
   const m=$('#modal');
   m.innerHTML=`<div class="mbox" style="width:min(540px,94vw)"><h2 id="mtitle" style="margin:0;font-size:20px">Panel del docente</h2>
-   <p style="margin:0">Aquí se prepara todo en tres pasos:</p>
-   <ol style="margin:0;padding-left:22px;line-height:1.7"><li><b>Conocer al niño:</b> cree su ficha respondiendo unas preguntas.</li><li><b>Preparar la sesión:</b> revise el nivel y las piezas; lo demás ya queda configurado.</li><li><b>Jugar:</b> pulse «▶ Ir a los juegos» y entregue la tableta al niño.</li></ol>
+   <p style="margin:0">Todo se hace desde la barra de abajo, en tres pasos (y Ajustes al final):</p>
+   <ol style="margin:0;padding-left:22px;line-height:1.7"><li><b>Conocer al niño:</b> cree su ficha respondiendo unas preguntas.</li><li><b>Preparar la sesión:</b> revise el nivel y las piezas; lo demás ya queda configurado.</li><li><b>Jugar:</b> pulse «3 Jugar» y entregue la tableta al niño.</li></ol>
    <p class="muted" style="margin:0">Para volver a este panel durante el juego: mantenga presionado el candado de la esquina inferior izquierda 3 segundos y escriba su PIN.${DB.pin==='1234'?' El PIN inicial es <b>1234</b>; cámbielo en Ajustes.':''}</p>
    <div style="display:flex;justify-content:flex-end"><button class="btn dark" id="gok">Entendido</button></div></div>`;
   m.classList.remove('hidden'); $('#gok').onclick=()=>m.classList.add('hidden');

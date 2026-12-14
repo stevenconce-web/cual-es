@@ -46,7 +46,8 @@ En iPad o iPhone se instala desde Safari: botón **Compartir › Agregar a panta
 
 - **Al abrir, la app empieza siempre con la sesión de presentación** (ficha INICIO), que tiene 4 juegos sin escuchar (moneda o billete, igual a igual, ¿cuál es igual? y encuentra en la mesa), sin ningún sonido, y como premio, burbujas para reventar.
 - **Para configurar:** mantenga presionado el **candado** de la esquina inferior izquierda durante 3 segundos y escriba el PIN del docente. El PIN inicial es **1234**; cámbielo en Ajustes.
-- En el panel del docente hay tres pasos: **Conocer al niño** (ficha con preguntas), **Preparar la sesión** y **Jugar**.
+- Al terminar el premio, la presentación vuelve a empezar con los 4 juegos en **otro orden**, para que el niño no se aprenda la secuencia.
+- En el panel del docente, la barra de abajo tiene todo: **1 Conocer al niño** (ficha con preguntas), **2 Preparar la sesión**, **3 Jugar** y **Ajustes**. Arriba quedan Progreso, Banco de piezas y Fichas físicas.
 
 ## Publicar una versión nueva
 
