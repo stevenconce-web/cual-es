@@ -40,12 +40,7 @@ Esta carpeta es la **versión instalable**: se publica en GitHub Pages, se insta
    - O use el menú de Chrome (⋮) **› Instalar app** (o **Agregar a pantalla principal**).
 4. Desde ese momento se abre con su icono, en pantalla completa y **sin internet**.
 
-### En iPad
-1. Abra la dirección en **Safari** (en iPad, Chrome no permite instalarla).
-2. Toque **Compartir** (el cuadro con una flecha hacia arriba) › **Agregar a pantalla de inicio** › **Agregar**.
-3. Use siempre el icono de la pantalla de inicio: ahí se guardan las fichas y funciona sin internet. Safari guarda aparte los datos de la página abierta en el navegador.
-4. La copia completa y el CSV se guardan con la hoja **Compartir** (Guardar en Archivos, Drive o correo).
-5. Si una grabación de voz hecha en una tableta Android no suena en el iPad, la app dice esa consigna con la voz del iPad.
+En iPad o iPhone se instala desde Safari: botón **Compartir › Agregar a pantalla de inicio**.
 
 ## Cómo se usa cada día
 
