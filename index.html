@@ -414,7 +414,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.3.2';
+const VERSION_APP='1.3.3';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -1468,15 +1468,15 @@ function fichaInicio(){
   aplicarEstablecida(n); save(); return n;   // se restablece cada vez que se abre la app
 }
 function limpiarFichasViejas(){
-  // Una sola vez: quita las fichas que las versiones de prueba anteriores creaban solas (sin las preguntas «Conociendo al niño»),
-  // para que el panel empiece vacío. Las fichas hechas con las preguntas se conservan.
-  if(DB.limpieza131) return;
-  const quitar=DB.ninos.filter(n=>n.id!=='INICIO' && !n.conocido).map(n=>n.id);
+  // Una sola vez: borra todas las fichas que quedaron de las versiones de prueba, para que el panel empiece vacío.
+  // Las fichas que se creen desde esta versión no se tocan nunca.
+  if(DB.limpieza132) return;
+  const quitar=DB.ninos.filter(n=>n.id!=='INICIO').map(n=>n.id);   // todas las fichas de prueba, una sola vez
   DB.ninos=DB.ninos.filter(n=>!quitar.includes(n.id));
   DB.registros=DB.registros.filter(r=>!quitar.includes(r.nino));
   quitar.forEach(id=>{ try{ setFoto('premio_'+id,null); }catch(e){} });
   if(quitar.includes(DB.sel)) DB.sel=null; if(quitar.includes(DB.activo)) DB.activo=null;
-  DB.limpieza131=true; save();
+  DB.limpieza131=true; DB.limpieza132=true; save();
 }
 function inicio(){
   // Versión establecida: al abrir, siempre empieza la sesión de presentación. El docente entra con el candado (3 s) y su PIN.
