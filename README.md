@@ -48,6 +48,7 @@ En iPad o iPhone se instala desde Safari: botón **Compartir › Agregar a panta
 - **Para configurar:** mantenga presionado el **candado** de la esquina inferior izquierda durante 3 segundos y escriba el PIN del docente. El PIN inicial es **1234**; cámbielo en Ajustes.
 - Al terminar el premio, la presentación vuelve a empezar con los 4 juegos en **otro orden**, para que el niño no se aprenda la secuencia.
 - En el panel del docente, la barra de abajo tiene todo: **1 Conocer al niño** (ficha con preguntas), **2 Preparar la sesión**, **3 Jugar** y **Ajustes**. Arriba quedan Progreso, Banco de piezas y Fichas físicas.
+- El panel empieza **sin fichas**: cada niño se agrega con **+ Nueva ficha**. Las fichas se borran con **Borrar fichas** (en la lista) o **Borrar esta ficha** (dentro de la ficha). La ficha de presentación (INICIO) no aparece en la lista porque es interna y fija.
 
 ## Publicar una versión nueva
 

@@ -328,6 +328,8 @@ function esc(s){ return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 function shuffle(a){ a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; }
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
 function nino(id){ return DB.ninos.find(n=>n.id===id); }
+// Fichas que ve el docente: todas menos la de presentación (INICIO), que es interna y fija
+function visibles(){ return DB.ninos.filter(n=>n.id!=='INICIO'); }
 function fechaCorta(iso){ const d=new Date(iso); return d.toLocaleDateString('es-EC',{day:'2-digit',month:'2-digit',year:'2-digit'})+' '+d.toLocaleTimeString('es-EC',{hour:'2-digit',minute:'2-digit'}); }
 function faseInfo(nivel,fase){ return NIVELES[nivel].fases.find(f=>f.id===fase)||NIVELES[nivel].fases[0]; }
 /* Varios niveles por sesión: n.niveles (en orden) y n.fases {nivel:fase}. n.nivel/n.fase = primer nivel (compatibilidad). */
@@ -406,13 +408,13 @@ function abrirDocente(tab){
   $('#nino').classList.add('hidden'); $('#docente').classList.remove('hidden');
   try{ speechSynthesis.cancel(); }catch(e){}
   if(tab) tabActual=tab;
-  if(!DB.ninos.length && tabActual!=='ajustes') tabActual='ninos';
+  if(!visibles().length && tabActual!=='ajustes') tabActual='ninos';
   pintarDocente(); guiaDocente();
 }
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.3';
+const VERSION_APP='1.3.1';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -447,7 +449,7 @@ function pintarDocente(){
   if(APP.nueva){ const d=document.createElement('div'); d.className='warn'; d.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px'; d.innerHTML='<span>Hay una versión nueva de la app.</span><button class="btn primary" id="actualizar">Actualizar ahora</button>'; $('#dmain').prepend(d); $('#actualizar').onclick=actualizarApp; }
   window.scrollTo(0,0);
 }
-function selNino(){ if(DB.sel && nino(DB.sel)) return nino(DB.sel); return DB.ninos[0]||null; }
+function selNino(){ if(DB.sel && DB.sel!=='INICIO' && nino(DB.sel)) return nino(DB.sel); return visibles()[0]||null; }
 function pintarPasos(){
   const n=selNino(), conocido = n && n.conocido;
   const paso = tabActual==='ninos'?1 : tabActual==='preparar'?2 : tabActual==='ajustes'?4 : 0;
@@ -465,7 +467,7 @@ function irAJuegos(){
 }
 function listaNinos(onPick){
   const sel=selNino();
-  return `<div class="ninos">${DB.ninos.map(n=>`<button class="nino" data-pick="${esc(n.id)}" aria-pressed="${sel&&sel.id===n.id}"><span><b>${esc(n.id)}</b> <span class="muted">· ${esc(textoNiveles(n))}</span></span>${n.propuesta?(n.propuestaNiveles&&n.propuestaNiveles.length || (n.propuestaNiveles===undefined&&/alcanzó/.test(n.propuesta))?'<span class="ok" style="padding:4px 8px;font-size:12px">listo para subir</span>':'<span class="warn" style="padding:4px 8px;font-size:12px">ver aviso</span>'):''}</button>`).join('')}</div>`;
+  return `<div class="ninos">${visibles().map(n=>`<button class="nino" data-pick="${esc(n.id)}" aria-pressed="${sel&&sel.id===n.id}"><span><b>${esc(n.id)}</b> <span class="muted">· ${esc(textoNiveles(n))}</span></span>${n.propuesta?(n.propuestaNiveles&&n.propuestaNiveles.length || (n.propuestaNiveles===undefined&&/alcanzó/.test(n.propuesta))?'<span class="ok" style="padding:4px 8px;font-size:12px">listo para subir</span>':'<span class="warn" style="padding:4px 8px;font-size:12px">ver aviso</span>'):''}</button>`).join('')}</div>`;
 }
 function bindPick(root,cb){ $$('[data-pick]',root).forEach(b=>b.onclick=()=>{ DB.sel=b.dataset.pick; save(); cb(); }); }
 
@@ -549,6 +551,23 @@ function asistente(existente){
 }
 
 /* ---------- Niños ---------- */
+function borrarFichas(){
+  const m=$('#modal');
+  const pinta=()=>{
+    const ls=visibles();
+    if(!ls.length){ m.classList.add('hidden'); pintarDocente(); return; }
+    m.innerHTML=`<div class="mbox" style="width:min(520px,94vw)"><h2 id="mtitle" style="margin:0;font-size:20px">Borrar fichas</h2>
+      <p class="muted" style="margin:0">Se borran la ficha y todos sus registros. No se puede deshacer.</p>
+      <div style="display:flex;flex-direction:column;gap:8px;max-height:50vh;overflow:auto">${ls.map(n=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px"><span><b>${esc(n.id)}</b> <span class="muted">· ${esc(textoNiveles(n))}</span></span><button class="btn danger" data-borra="${esc(n.id)}">Borrar</button></div>`).join('')}</div>
+      <div style="display:flex;justify-content:flex-end"><button class="btn dark" id="bfok">Listo</button></div></div>`;
+    m.classList.remove('hidden');
+    $$('[data-borra]',m).forEach(b=>b.onclick=()=>{ const id=b.dataset.borra;
+      if(b.dataset.seguro!=='1'){ b.dataset.seguro='1'; b.textContent='¿Seguro? Toque otra vez'; return; }
+      DB.ninos=DB.ninos.filter(x=>x.id!==id); DB.registros=DB.registros.filter(r=>r.nino!==id); setFoto('premio_'+id,null); if(DB.sel===id) DB.sel=null; save(); pinta(); });
+    $('#bfok').onclick=()=>{ m.classList.add('hidden'); pintarDocente(); };
+  };
+  pinta();
+}
 function resumenFicha(n){
   const lista=(arr,dic)=>(arr||[]).map(k=>(dic.find(d=>d[0]===k)||[k,k])[1].toLowerCase()).join(', ');
   const fila=(t,v)=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:0 0 190px;color:var(--ink2)">${t}</span><span style="font-weight:600">${v}</span></div>`;
@@ -562,11 +581,12 @@ function vNinos(el){
       <h2>Niños</h2>
       <p class="muted" style="margin-top:0">Cada niño aparece con un código, nunca con su nombre.</p>
       ${listaNinos()}
-      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="add">+ Nueva ficha</button></div>
+      ${visibles().length?'':'<p style="margin:4px 0 0">Todavía no hay fichas.</p>'}
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="add">+ Nueva ficha</button>${visibles().length?'<button class="btn" id="borrarFichas">Borrar fichas</button>':''}</div>
       <p class="muted" style="margin:8px 0 0;font-size:14px">La ficha nueva se llena con preguntas, paso a paso.</p>
     </div>
     <div class="card col">
-      ${n?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Ficha de ${esc(n.id)}</h2><button class="btn primary" id="wiz">${n.conocido?'Revisar con las preguntas «Conociendo al niño»':'Completar «Conociendo al niño»'}</button></div>
+      ${n?`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Ficha de ${esc(n.id)}</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="wiz">${n.conocido?'Revisar con las preguntas «Conociendo al niño»':'Completar «Conociendo al niño»'}</button><button class="btn danger" id="del2">Borrar esta ficha</button></div></div>
       ${n.conocido?'':'<div class="warn" style="margin:12px 0">Esta ficha todavía no tiene el perfil del niño. Complete «Conociendo al niño»: son 6 preguntas cortas y dejan la sesión configurada.</div>'}
       ${resumenFicha(n)}
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px"><button class="btn dark" id="gopre">Siguiente: preparar su sesión →</button></div>
@@ -589,12 +609,15 @@ function vNinos(el){
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px"><button class="btn danger" id="del">Borrar ficha y sus registros</button></div>
       </details>`
-      :`<h2>Todavía no hay fichas</h2><p class="muted">Cree la primera ficha con «+ Nueva ficha».</p>`}
+      :`<h2>Todavía no hay fichas</h2><p>Para empezar, cree la ficha del niño: la app le hará unas preguntas cortas y dejará su sesión lista.</p><button class="btn primary" id="add2">+ Nueva ficha</button>`}
     </div>
   </div>`;
   bindPick(el,()=>pintarDocente());
   $('#add').onclick=()=>asistente();
+  if($('#add2',el)) $('#add2',el).onclick=()=>asistente();
+  if($('#borrarFichas',el)) $('#borrarFichas',el).onclick=()=>borrarFichas();
   if(!n) return;
+  if($('#del2',el)) $('#del2',el).onclick=()=>$('#del',el).click();
   $('#wiz').onclick=()=>asistente(n);
   const mf=$('#masficha',el); if(mf) mf.ontoggle=()=>{ masAbierto=mf.open; };
   $('#f-int').onchange=e=>{n.intereses=e.target.value;save();};
@@ -618,7 +641,7 @@ function confirmar(msg,ok){
 let masAbierto=false;
 function vPreparar(el){
   const n=selNino();
-  if(!n){ el.innerHTML=`<div class="card"><h2>Preparar sesión</h2><p>Primero cree la ficha de un niño en «Niños».</p></div>`; return; }
+  if(!n){ el.innerHTML=`<div class="card"><h2>Preparar la sesión</h2><p>Todavía no hay fichas. Primero cree la ficha del niño.</p><button class="btn primary" id="pnueva">+ Nueva ficha</button></div>`; $('#pnueva',el).onclick=()=>asistente(); return; }
   const NV=nivelesDe(n);
   if(n.propuesta && n.propuestaNiveles===undefined && /alcanzó el criterio/.test(n.propuesta)) n.propuestaNiveles=[n.nivel];
   const val = validarPiezas(n);
@@ -626,7 +649,7 @@ function vPreparar(el){
   <div class="row">
     <div class="card" style="flex:0 1 280px"><h2>Niños</h2>${listaNinos()}
       <p class="muted" style="margin:12px 0 6px">Empezar con un toque, como la última vez:</p>
-      <div style="display:flex;flex-direction:column;gap:6px">${DB.ninos.map(x=>`<button class="btn" data-repetir="${esc(x.id)}" ${validarPiezas(x)?'disabled':''} style="text-align:left">▶ ${esc(x.id)} · ${esc(textoNiveles(x))}</button>`).join('')}</div>
+      <div style="display:flex;flex-direction:column;gap:6px">${visibles().map(x=>`<button class="btn" data-repetir="${esc(x.id)}" ${validarPiezas(x)?'disabled':''} style="text-align:left">▶ ${esc(x.id)} · ${esc(textoNiveles(x))}</button>`).join('')}</div>
     </div>
     <div class="card col">
       ${n.id===ID_INICIO?'<div class="note" style="margin-bottom:12px">Esta es la <b>sesión de presentación</b>: es la que se juega apenas se abre la app. Tiene siempre los mismos 4 juegos (1, 2, 3 y 6), sin sonido y con el premio de burbujas; al terminar vuelve a empezar con los juegos en otro orden. Si la cambia aquí, vuelve a quedar igual la próxima vez que se abra la app. Para cada niño, cree su propia ficha.</div>':''}
@@ -897,7 +920,7 @@ function restaurarCopia(file){
 function vFichas(el){
   const n=selNino();
   el.innerHTML=`<div class="row">
-   <div class="card" style="flex:0 1 280px"><h2>Niños</h2>${DB.ninos.length?listaNinos():'<p class="muted">Sin fichas: se imprimen las piezas del grupo A.</p>'}</div>
+   <div class="card" style="flex:0 1 280px"><h2>Niños</h2>${visibles().length?listaNinos():'<p class="muted">Sin fichas: se imprimen las piezas del grupo A.</p>'}</div>
    <div class="card col"><h2>Fichas físicas ${n?'para '+esc(n.id):''}</h2>
     <p class="muted" style="margin-top:0">Cada ficha repite su pantalla: mismas fotos, misma consigna y mismas posiciones. Solo se imprimen las piezas activas del niño. Imprima en A4 horizontal, a color, sobre cartulina; pegue en cartón de 2 mm, plastifique y redondee las esquinas.</p>
     <div class="chk" id="fsel">
@@ -907,7 +930,7 @@ function vFichas(el){
     <button class="btn primary" id="doprint">Imprimir o guardar como PDF</button>
     ${window.top!==window?'<p class="muted">Si no se abre la ventana de impresión (pasa en la vista previa dentro de Claude), abra el archivo descargado <b>cual-es.html</b> en Chrome.</p>':''}
    </div></div>`;
-  if(DB.ninos.length) bindPick(el,()=>pintarDocente());
+  if(visibles().length) bindPick(el,()=>pintarDocente());
   $('#doprint').onclick=()=>{ const sel=$$('#fsel input:checked').map(i=>i.value); armarImpresion(n, sel); setTimeout(()=>window.print(),100); };
 }
 function mmPiece(k,opt={}){
@@ -1447,7 +1470,7 @@ function fichaInicio(){
 function inicio(){
   // Versión establecida: al abrir, siempre empieza la sesión de presentación. El docente entra con el candado (3 s) y su PIN.
   const n=fichaInicio();
-  DB.sel = DB.ninos.find(x=>x.id!==ID_INICIO) ? (DB.sel&&DB.sel!==ID_INICIO&&nino(DB.sel)?DB.sel:DB.ninos.find(x=>x.id!==ID_INICIO).id) : ID_INICIO;
+  if(DB.sel===ID_INICIO || (DB.sel && !nino(DB.sel))) DB.sel = (visibles()[0]||{}).id || null;
   save();
   S=null; iniciarSesionBase(n);
 }
