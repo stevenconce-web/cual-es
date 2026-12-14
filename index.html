@@ -414,7 +414,7 @@ function abrirDocente(tab){
 $$('.tab').forEach(b=>b.onclick=()=>{ tabActual=b.dataset.tab; pintarDocente(); });
 
 /* ===== Versión instalable (PWA): solo actúa cuando la app se abre desde su dirección https ===== */
-const VERSION_APP='1.3.3';
+const VERSION_APP='1.3.4';
 const APP={ prompt:null, nueva:null, sw:false, instalada: matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone===true };
 let persistOK=null;
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); APP.prompt=e; if(tabActual==='ajustes' && $('#docente') && $('#docente').offsetParent!==null) pintarDocente(); });
@@ -537,15 +537,14 @@ function asistente(existente){
     if(st.fotoPrem) setFoto('premio_'+n.id, st.fotoPrem);
     DB.sel=n.id; save();
     const lv=nivelesDe(n);
-    m.innerHTML=`<div class="mbox wiz" style="width:min(560px,94vw)"><h2 id="mtitle" style="margin:0;font-size:20px">Listo: la sesión de ${esc(n.id)} quedó preparada</h2>
+    m.innerHTML=`<div class="mbox wiz" style="width:min(560px,94vw)"><h2 id="mtitle" style="margin:0;font-size:20px">Ficha de ${esc(n.id)} guardada</h2><p style="margin:0">Con sus respuestas, la app sugiere esta configuración. Revísela y ajústela en el paso 2 antes de jugar:</p>
       <ul style="margin:0;padding-left:20px;line-height:1.6">
         <li>Empieza en el <b>nivel ${lv.join(', ')} · ${esc(NIVELES[lv[0]].nombre)}</b>, con ${n.intentos} turnos.</li>
         <li>Piezas <b>${({pequenas:'pequeñas',normales:'normales',grandes:'grandes'})[n.tam||'normales']}</b>; responde <b>${n.respuesta==='tocar'?'solo tocando':'tocando o arrastrando'}</b>.</li>
         <li>Ayuda: ${n.pista==='espera'?'<b>antes de equivocarse</b> (borde azul a los 3 segundos)':'<b>después de un error</b>'}. Flechas guía y ejemplo con la mano al empezar cada nivel.</li>
         <li>Premio: <b>${esc(usaBurbujas(n)?'burbujas para reventar (premio de la app)':n.premio)}</b>.${n.ahora?` Después: <b>${esc(n.ahora)}</b>.`:''}</li></ul>
-      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn" id="w-ver">Ver la sesión</button><button class="btn primary" id="w-jugar">▶ Jugar ahora</button></div></div>`;
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="btn primary" id="w-ver">Ir a configurar la sesión →</button></div></div>`;
     $('#w-ver').onclick=()=>{ m.classList.add('hidden'); tabActual='preparar'; pintarDocente(); };
-    $('#w-jugar').onclick=()=>{ m.classList.add('hidden'); irAJuegos(); };
   };
   pinta();
 }
