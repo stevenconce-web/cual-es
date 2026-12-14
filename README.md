@@ -67,5 +67,5 @@ Los datos de los niños **no se pierden** al actualizar.
 
 ## Créditos y licencias
 
-- **Letra:** Print Clearly, de Blue Vinyl Fonts (Jess Latham). Licencia Blue Vinyl v1.00: uso gratuito privado y comercial, e incrustación web permitida. Ver `LICENCIA-FUENTE.txt`. Se agregaron algunos signos que la letra no traía (→ ▶ ✓ ✕ ● ■ ≈ · ⌫) y se corrigieron « » [ ] \ ^ € ‡, que venían mal ubicados en el archivo original.
+- **Letra:** Print Clearly, de Blue Vinyl Fonts (Jess Latham), tomada del paquete de Font Squirrel (licencia Blue Vinyl de 2008: uso gratuito privado y comercial). Ver `LICENCIA-FUENTE.txt`. Se agregaron algunos signos que la letra no traía (→ ✓ ✕ ▶ ● ■ ⌫).
 - **Fotos de billetes y monedas:** tomadas para el centro, solo con fines didácticos. Los billetes se muestran por una sola cara y en las fichas se imprimen a menos del 75 % del tamaño real, con la franja «MATERIAL DIDÁCTICO».
